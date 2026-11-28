@@ -43,6 +43,9 @@ if ($py) {
 # keep HyperFrames from sending usage data
 [Environment]::SetEnvironmentVariable('DO_NOT_TRACK','1','User')
 [Environment]::SetEnvironmentVariable('HYPERFRAMES_NO_TELEMETRY','1','User')
+# npm 11 blocks puppeteer's Chrome download; Moodreel renders with the Edge every Windows PC has
+$edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+if (Test-Path $edge) { [Environment]::SetEnvironmentVariable('MOODREEL_CHROME', $edge, 'User') }
 
 Write-Host "`nDone. Open the Claude app > Code > Local, pick the folder $Dir, and ask for a video." -ForegroundColor Green
 }
