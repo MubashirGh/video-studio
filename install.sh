@@ -23,7 +23,13 @@ ok()   { printf '  \033[32m✓\033[0m %s\n' "$*"; }
 warn() { printf '  \033[33m!\033[0m %s\n' "$*"; }
 
 echo "== Checking tools"
-for t in git node python3 ffmpeg; do command -v "$t" >/dev/null && ok "$t" || warn "$t missing: install it first"; done
+for t in git node ffmpeg; do command -v "$t" >/dev/null && ok "$t" || warn "$t missing: install it first"; done
+# Windows has python/py instead of python3, and a Store stub named python3 that does nothing: test each one
+PY=""
+for c in python3 python py; do
+  if command -v "$c" >/dev/null && "$c" -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then PY="$c"; break; fi
+done
+[ -n "$PY" ] && ok "python ($PY)" || warn "Python 3.11+ missing: install it first"
 command -v node >/dev/null && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ] || warn "Node.js 22+ is needed for HyperFrames"
 
 # fetch <owner/repo> <commit> [sparse paths...]: shallow, pinned, only the folders we need
@@ -90,7 +96,7 @@ MOODREEL_SRC="$d"
 put "$KIT/.claude/skills/video-director" video-director
 
 echo "== Tools"
-if python3 -m pip install -q "$EARSHOT_SRC[mcp]"; then ok "earshot ($(earshot --version 2>/dev/null || echo installed))"; else warn "earshot: pip install failed"; fi
+if [ -n "$PY" ] && "$PY" -m pip install -q "$EARSHOT_SRC[mcp]"; then ok "earshot ($("$PY" -m earshot --version 2>/dev/null || echo installed); also: $PY -m earshot)"; else warn "earshot: pip install failed"; fi
 
 MOODREEL_HOME="${MOODREEL_HOME:-$HOME/moodreel}"
 rm -rf "$MOODREEL_HOME"; cp -R "$MOODREEL_SRC" "$MOODREEL_HOME"; rm -rf "$MOODREEL_HOME/.git"
@@ -100,12 +106,14 @@ else
   warn "moodreel: install uv (https://docs.astral.sh/uv/) then run: cd $MOODREEL_HOME && uv sync --locked"
 fi
 # framevelo's lockfile points at registry.npmmirror.com; fetch the same versions from the default npm registry instead
-(cd "$MOODREEL_HOME" && npm ci --no-audit --no-fund --replace-registry-host=registry.npmmirror.com >/dev/null) \
+# and its git dependency is locked to an ssh:// URL; use https so it works without SSH keys
+(cd "$MOODREEL_HOME" && GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.https://github.com/.insteadOf GIT_CONFIG_VALUE_0=ssh://git@github.com/ \
+  npm ci --no-audit --no-fund --replace-registry-host=registry.npmmirror.com >/dev/null) \
   && ok "moodreel node deps" || warn "moodreel: npm ci failed"
 
 if [ "$LOCAL_VOICE" = 1 ]; then
-  python3 -m pip install -q piper-tts faster-whisper && ok "piper-tts + faster-whisper" || warn "local voice: pip install failed"
-  (cd "$CACHE" && python3 -m piper.download_voices ar_JO-kareem-medium >/dev/null) && ok "Arabic voice ar_JO-kareem-medium -> $CACHE" \
+  "$PY" -m pip install -q piper-tts faster-whisper && ok "piper-tts + faster-whisper" || warn "local voice: pip install failed"
+  (cd "$CACHE" && "$PY" -m piper.download_voices ar_JO-kareem-medium >/dev/null) && ok "Arabic voice ar_JO-kareem-medium -> $CACHE" \
     || warn "Arabic voice download failed (needs huggingface.co)"
 fi
 

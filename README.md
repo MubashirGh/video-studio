@@ -18,7 +18,11 @@
 **في الجلسات السحابية (claude.ai/code أو تبويب Code في تطبيق سطح المكتب):** البيئة
 `video-studio` تشغّل `install.sh` تلقائيًا في بداية كل جلسة. لا تحتاج تسوي شيئًا.
 
-**على جهازك (macOS أو Linux أو WSL أو Git Bash على ويندوز):**
+**على ويندوز (مرة واحدة):** افتح PowerShell، والصق محتوى ملف `setup-windows.ps1` كاملًا.
+يثبّت Git و Node.js و Python و ffmpeg و uv، وينسخ المستودع إلى `C:\Users\<اسمك>\video-studio`،
+ثم يثبّت كل المهارات والأدوات. بعدها: تطبيق Claude ← Code ← Local ← مجلد `video-studio`.
+
+**على macOS أو Linux:**
 
 ```bash
 git clone https://github.com/MubashirGh/video-studio.git
