@@ -26,7 +26,9 @@ if (Test-Path (Join-Path $Dir '.git')) { git -C $Dir pull --ff-only } else { git
 if (-not (Test-Path (Join-Path $Dir 'install.sh'))) { Write-Host "Clone failed: $Dir has no install.sh" -ForegroundColor Red; return }
 
 Step '3/4 Skills and video tools (a few minutes the first time)'
-$bash = Join-Path $env:ProgramFiles 'Git\bin\bash.exe'
+# winget may install Git per-user (AppData) instead of Program Files: find bash next to git.exe
+$gitRoot = Split-Path (Split-Path (Get-Command git).Source)
+$bash = Join-Path $gitRoot 'bin\bash.exe'
 & $bash -lc "cd '$($Dir -replace '\\','/')' && bash install.sh"
 
 Step '4/4 Settings'
