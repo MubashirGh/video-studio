@@ -5,6 +5,8 @@
 #         bash install.sh --with-local-voice  -> also Piper (free Arabic voice) + faster-whisper (word timing)
 # Works on macOS, Linux, WSL and Git Bash. Needs: git, Node.js 22+, Python 3.11+, ffmpeg. uv is optional (for Moodreel).
 set -euo pipefail
+# Git Bash on Windows rewrites args like /skills/x/ into C:/Program Files/Git/skills/x/; the sparse paths need them as-is
+export MSYS_NO_PATHCONV=1
 
 KIT="$(cd "$(dirname "$0")" && pwd)"
 DEST="$HOME/.claude/skills"
