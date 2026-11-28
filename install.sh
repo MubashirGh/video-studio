@@ -97,7 +97,7 @@ MOODREEL_SRC="$d"
 put "$KIT/.claude/skills/video-director" video-director
 
 echo "== Tools"
-if [ -n "$PY" ] && "$PY" -m pip install -q "$EARSHOT_SRC[mcp]"; then ok "earshot ($("$PY" -m earshot --version 2>/dev/null || echo installed); also: $PY -m earshot)"; else warn "earshot: pip install failed"; fi
+if [ -n "$PY" ] && (cd "$EARSHOT_SRC" && "$PY" -m pip install -q ".[mcp]"); then ok "earshot ($("$PY" -m earshot --version 2>/dev/null || echo installed); also: $PY -m earshot)"; else warn "earshot: pip install failed"; fi
 
 MOODREEL_HOME="${MOODREEL_HOME:-$HOME/moodreel}"
 rm -rf "$MOODREEL_HOME"; cp -R "$MOODREEL_SRC" "$MOODREEL_HOME"; rm -rf "$MOODREEL_HOME/.git"
