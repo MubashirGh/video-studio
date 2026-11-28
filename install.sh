@@ -5,8 +5,6 @@
 #         bash install.sh --with-local-voice  -> also Piper (free Arabic voice) + faster-whisper (word timing)
 # Works on macOS, Linux, WSL and Git Bash. Needs: git, Node.js 22+, Python 3.11+, ffmpeg. uv is optional (for Moodreel).
 set -euo pipefail
-# Git Bash on Windows rewrites args like /skills/x/ into C:/Program Files/Git/skills/x/; the sparse paths need them as-is
-export MSYS_NO_PATHCONV=1
 
 KIT="$(cd "$(dirname "$0")" && pwd)"
 DEST="$HOME/.claude/skills"
@@ -35,6 +33,7 @@ done
 command -v node >/dev/null && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ] || warn "Node.js 22+ is needed for HyperFrames"
 
 # fetch <owner/repo> <commit> [sparse paths...]: shallow, pinned, only the folders we need
+# sparse paths have no leading slash: Git Bash would rewrite /x into C:/Program Files/Git/x (a slash in the middle still anchors them to the root)
 fetch() {
   local repo="$1" sha="$2"; shift 2
   local dir="$CACHE/${repo//\//_}"
@@ -50,43 +49,43 @@ fetch() {
 put() { rm -rf "$DEST/$2"; cp -R "$1" "$DEST/$2"; rm -rf "$DEST/$2/.git"; ok "$2"; }
 
 echo "== Skills -> $DEST"
-d=$(fetch anthropics/skills e4bb5d960d87126ff3b3a8af1a104b7db67560ba /skills/theme-factory/ /skills/web-artifacts-builder/)
+d=$(fetch anthropics/skills e4bb5d960d87126ff3b3a8af1a104b7db67560ba skills/theme-factory/ skills/web-artifacts-builder/)
 put "$d/skills/theme-factory" theme-factory; put "$d/skills/web-artifacts-builder" web-artifacts-builder
 
-d=$(fetch mattpocock/skills bbadaa631c37af594e5a05c9cefacd9956136b18 /skills/productivity/grill-me/ /skills/productivity/grilling/)
+d=$(fetch mattpocock/skills bbadaa631c37af594e5a05c9cefacd9956136b18 skills/productivity/grill-me/ skills/productivity/grilling/)
 put "$d/skills/productivity/grill-me" grill-me; put "$d/skills/productivity/grilling" grilling
 
-d=$(fetch heygen-com/hyperframes 4ea027eb2887d032589ad89a00cef06b0597167a /skills/hyperframes/ /skills/hyperframes-cli/ /skills/reverse-any-video/)
+d=$(fetch heygen-com/hyperframes 4ea027eb2887d032589ad89a00cef06b0597167a skills/hyperframes/ skills/hyperframes-cli/ skills/reverse-any-video/)
 for s in hyperframes hyperframes-cli reverse-any-video; do put "$d/skills/$s" "$s"; done
 
-d=$(fetch remotion-dev/skills a3f4098a2afd0e13f6a6f8c8760e275f75457ea9 /skills/)
+d=$(fetch remotion-dev/skills a3f4098a2afd0e13f6a6f8c8760e275f75457ea9 skills/)
 for s in "$d"/skills/*/; do put "$s" "$(basename "$s")"; done
 
-d=$(fetch greensock/gsap-skills aed9cfd3277740755f6bfc1155c7aa645403b760 /skills/)
+d=$(fetch greensock/gsap-skills aed9cfd3277740755f6bfc1155c7aa645403b760 skills/)
 for s in "$d"/skills/gsap-*/; do put "$s" "$(basename "$s")"; done
 
 d=$(fetch Leonxlnx/earshot 7a7f7c5c70d4a763a1eca4b3666af7c77e313f97)
 for s in "$d"/skills/*/; do put "$s" "earshot-$(basename "$s")"; done
 EARSHOT_SRC="$d"
 
-d=$(fetch lemomo-ai/lemo-opuscar 439b98af08b04400f8fd8a8dd19cd773c0c96532 /plugin/skills/lemo-opuscar/)
+d=$(fetch lemomo-ai/lemo-opuscar 439b98af08b04400f8fd8a8dd19cd773c0c96532 plugin/skills/lemo-opuscar/)
 put "$d/plugin/skills/lemo-opuscar" lemo-opuscar
 
-d=$(fetch Leonxlnx/taste-skill 952435f63acece7d2fcb4b4d3c1786c1c43603e0 /skills/taste-skill/)
+d=$(fetch Leonxlnx/taste-skill 952435f63acece7d2fcb4b4d3c1786c1c43603e0 skills/taste-skill/)
 put "$d/skills/taste-skill" taste-skill
-d=$(fetch Nutlope/hallmark 04977e15f3dfd6ee4b74c887dac3eb52665d6c92 /skills/hallmark/)
+d=$(fetch Nutlope/hallmark 04977e15f3dfd6ee4b74c887dac3eb52665d6c92 skills/hallmark/)
 put "$d/skills/hallmark" hallmark
-d=$(fetch alexgreensh/anidoodle 4ae27d2c281fcfd01bce87ab13dc5ad4df81a795 /skills/anidoodle/)
+d=$(fetch alexgreensh/anidoodle 4ae27d2c281fcfd01bce87ab13dc5ad4df81a795 skills/anidoodle/)
 put "$d/skills/anidoodle" anidoodle
-d=$(fetch xikhar/papercraft 30e9aaff8aa244e2237f3ea8921952dcd2e8cda8 /skills/papercraft/)
+d=$(fetch xikhar/papercraft 30e9aaff8aa244e2237f3ea8921952dcd2e8cda8 skills/papercraft/)
 put "$d/skills/papercraft" papercraft
-d=$(fetch heydamir/unslop 620163eedb3529d9cd23a3994ed8d287d06f760d /skills/unslop/)
+d=$(fetch heydamir/unslop 620163eedb3529d9cd23a3994ed8d287d06f760d skills/unslop/)
 put "$d/skills/unslop" unslop
-d=$(fetch JDhruv14/line-art-animation f9be468823ce9efa763be038dca1a90077d2404e /skills/line-art-animation/)
+d=$(fetch JDhruv14/line-art-animation f9be468823ce9efa763be038dca1a90077d2404e skills/line-art-animation/)
 put "$d/skills/line-art-animation" line-art-animation
-d=$(fetch finktheartist/sakuga-vfx c3dabb173928a3ad2372183103caf2e6f50953d0 /skills/sakuga-vfx/)
+d=$(fetch finktheartist/sakuga-vfx c3dabb173928a3ad2372183103caf2e6f50953d0 skills/sakuga-vfx/)
 put "$d/skills/sakuga-vfx" sakuga-vfx
-d=$(fetch LottieFiles/motion-design-skill d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb /skills/motion-design/)
+d=$(fetch LottieFiles/motion-design-skill d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb skills/motion-design/)
 put "$d/skills/motion-design" motion-design
 d=$(fetch browser-use/video-use 43cfc566833548093455c9d4a46bd69913b7e552)
 put "$d" video-use
