@@ -80,13 +80,11 @@ export const HealthCard: React.FC = () => {
         </div>
       </Scene>
 
-      {/* sound on every visible action; whooshes sit on the cuts */}
-      <Sfx src="impact.wav" at={S.hook[0] + 6 / 30} />
-      {[S.s1, S.s2, S.s3, S.end].map((s, i) => <Sfx key={i} src="whoosh.wav" at={s[0] - 0.08} vol={0.8} />)}
-      {[0, 1, 2].map((i) => <Sfx key={i} src="tick.wav" at={S.s1[0] + (30 + i * 18) / 30} />)}
-      <Sfx src="click.wav" at={S.s2[0] + 2} />
-      {[0, 1].map((i) => <Sfx key={i} src="stamp.wav" at={S.s3[0] + (36 + 6 + i * 16) / 30} />)}
-      <Sfx src="chime.wav" at={S.end[0] + 0.2} vol={0.8} />
+      {/* sound budget (see video-director): no effects in the opening, no whoosh on plain cuts,
+          at most one effect per scene, only on a meaningful event, kept 12 dB under the voice and between sentences */}
+      <Sfx src="tick.wav" at={S.s1[0] + (30 + 2 * 18) / 30} vol={0.25} />
+      <Sfx src="click.wav" at={S.s2[0] + 2} vol={0.25} />
+      <Sfx src="stamp.wav" at={S.s3[0] + (36 + 6 + 16) / 30} vol={0.25} />
     </AbsoluteFill>
   );
 };

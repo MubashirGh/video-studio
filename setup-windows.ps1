@@ -26,6 +26,12 @@ if (Test-Path (Join-Path $Dir '.git')) { git -C $Dir pull --ff-only } else { git
 if (-not (Test-Path (Join-Path $Dir 'install.sh'))) { Write-Host "Clone failed: $Dir has no install.sh" -ForegroundColor Red; return }
 
 Step '3/4 Skills and video tools (a few minutes the first time)'
+# heavy caches and Moodreel go to the tools folder (D:\video-studio-tools when there is a D: drive), not C:
+$Tools = if ($env:VIDEO_STUDIO_TOOLS) { $env:VIDEO_STUDIO_TOOLS } elseif (Test-Path 'D:\') { 'D:\video-studio-tools' } else { Join-Path $env:USERPROFILE 'video-studio-tools' }
+foreach ($kv in @{ VIDEO_STUDIO_TOOLS=$Tools; VIDEO_STUDIO_CACHE="$Tools\cache"; MOODREEL_HOME="$Tools\apps\moodreel"; UV_CACHE_DIR="$Tools\uv-cache"; PIP_CACHE_DIR="$Tools\pip-cache"; npm_config_cache="$Tools\npm-cache"; HF_HOME="$Tools\hf"; EARSHOT_HOME="$Tools\earshot"; PYTHONUTF8='1' }.GetEnumerator()) {
+  [Environment]::SetEnvironmentVariable($kv.Key, $kv.Value, 'User'); Set-Item "env:$($kv.Key)" $kv.Value
+}
+New-Item -ItemType Directory -Force "$Tools\apps" | Out-Null
 # winget may install Git per-user (AppData) instead of Program Files: find bash next to git.exe
 $gitRoot = Split-Path (Split-Path (Get-Command git).Source)
 $bash = Join-Path $gitRoot 'bin\bash.exe'
@@ -48,4 +54,6 @@ $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
 if (Test-Path $edge) { [Environment]::SetEnvironmentVariable('MOODREEL_CHROME', $edge, 'User') }
 
 Write-Host "`nDone. Open the Claude app > Code > Local, pick the folder $Dir, and ask for a video." -ForegroundColor Green
+Write-Host "Heavy engines (GPU: ComfyUI + LTX/Wan, VoiceStudio, Blender, Manim, depth parallax), tens of GB in $Tools :" -ForegroundColor Cyan
+Write-Host "  powershell -ExecutionPolicy Bypass -File `"$Dir\setup-engines.ps1`""
 }

@@ -5,3 +5,5 @@ out/
 __pycache__/
 .DS_Store
 videos/*/out/
+videos/_tests/
+templates/*/dist/
