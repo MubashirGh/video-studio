@@ -45,8 +45,14 @@ fetch() {
   git -C "$dir" -c advice.detachedHead=false checkout -q "$sha"
   echo "$dir"
 }
-# put <src dir> <dest name>
-put() { rm -rf "$DEST/$2"; cp -R "$1" "$DEST/$2"; rm -rf "$DEST/$2/.git"; ok "$2"; }
+# put <src dir> <dest name>; a junction/symlink (e.g. pointing at D:\video-studio-tools\repos) is left alone, never deleted through
+put() { if [ -L "$DEST/$2" ]; then ok "$2 (linked, kept)"; return; fi; rm -rf "$DEST/$2"; cp -R "$1" "$DEST/$2"; rm -rf "$DEST/$2/.git"; ok "$2"; }
+# link <src dir> <dest name>: skills that need their whole repo next to them (scripts, kits) stay in the cache and get a link
+link() {
+  if [ -e "$DEST/$2" ] || [ -L "$DEST/$2" ]; then ok "$2 (present)"; return; fi
+  if command -v cmd.exe >/dev/null 2>&1; then cmd.exe //c mklink //J "$(cygpath -w "$DEST/$2")" "$(cygpath -w "$1")" >/dev/null; else ln -s "$1" "$DEST/$2"; fi
+  ok "$2 -> $1"
+}
 
 echo "== Skills -> $DEST"
 d=$(fetch anthropics/skills e4bb5d960d87126ff3b3a8af1a104b7db67560ba skills/theme-factory/ skills/web-artifacts-builder/)
@@ -94,10 +100,26 @@ d=$(fetch gnipbao/moodreel b2193a560e6abd9ec91cbc318d9213c60aafb133)
 put "$d/skills/moodreel" moodreel
 MOODREEL_SRC="$d"
 
+# --- added 2026-11-29 after the security review (see docs/security-review-2026-11-29.md) ---
+d=$(fetch JuneYaooo/rea-video 0d0d1e1afab5d1486193550c02fe21cee9f7db3d); link "$d/skills/rea-video" rea-video; REA_SRC="$d"
+d=$(fetch patch-gg/pixelfx 5294518ce7c72e48b6100a744596e0acf57f2826); link "$d/skills/pixelfx" pixelfx
+d=$(fetch wheresryan22/anatomy 1482e8469b0a9e0d8cc18ea2740a01423d29ae80); link "$d" anatomy
+d=$(fetch kubai087/kubai-icons 987587493594827d16df1ac1e555e3b5c7919d16)
+link "$d" kubai-icons; link "$d/styles/duotone" kubai-duotone; link "$d/styles/line" kubai-line
+d=$(fetch petergyang/video-explainer be2f729161585be2482f6a5699e8cfb47da3daeb); link "$d/skills/video-explainer" video-explainer
+d=$(fetch alchaincyf/huashu-motion f4f38bfe295a3f768753857be9236cc3277c7dad); link "$d/skills/huashu-motion" huashu-motion
+d=$(fetch Leonxlnx/cinetic 95252313ff821e8c450455e13bdf013acb557369); link "$d/skills/cinetic" cinetic
+d=$(fetch voyager-so/vork e4981c2d23bb4ed36992747f7a5ea807b3820ec3); link "$d/skills/vork" vork
+d=$(fetch pbakaus/impeccable 89dd7ea1627fa5a68fc528212293fa9e46ee8972 .claude/skills/impeccable/); put "$d/.claude/skills/impeccable" impeccable
+# reference only (no skill): prompt gallery, motion-style gallery, the DESIGN.md spec
+fetch yihui-dev/awesome-opus5-5-videos 92aee2f586ac0715cb3cbcb6384834f98a33383d >/dev/null && ok "awesome-opus5-5-videos (reference) in $CACHE"
+fetch Vincentwei1021/mg-styles-15 51703de5019bd945e8b1ffe1417f425615f9c144 >/dev/null && ok "mg-styles-15 (reference) in $CACHE"
+fetch google-labs-code/design.md db977b3c1d1f309269f43d5d17ae828d54bd6ae3 >/dev/null && ok "design.md spec (reference; CLI: npx @google/design.md@0.4.0)"
+
 put "$KIT/.claude/skills/video-director" video-director
 
 echo "== Tools"
-if [ -n "$PY" ] && (cd "$EARSHOT_SRC" && "$PY" -m pip install -q ".[mcp]"); then ok "earshot ($("$PY" -m earshot --version 2>/dev/null || echo installed); also: $PY -m earshot)"; else warn "earshot: pip install failed"; fi
+if [ -n "$PY" ] && (cd "$EARSHOT_SRC" && "$PY" -m pip install -q ".[all]"); then ok "earshot ($("$PY" -m earshot --version 2>/dev/null || echo installed); also: $PY -m earshot)"; else warn "earshot: pip install failed"; fi
 
 MOODREEL_HOME="${MOODREEL_HOME:-$HOME/moodreel}"
 rm -rf "$MOODREEL_HOME"; cp -R "$MOODREEL_SRC" "$MOODREEL_HOME"; rm -rf "$MOODREEL_HOME/.git"
@@ -118,6 +140,11 @@ if [ "$LOCAL_VOICE" = 1 ]; then
     || warn "Arabic voice download failed (needs huggingface.co)"
 fi
 
+if [ -n "$PY" ] && (cd "$REA_SRC" && "$PY" -m pip install -q .); then ok "rea-video CLI"; else warn "rea-video: pip install failed"; fi
+
+echo "== Heavy engines (GPU, many GB): not run here. On Windows run setup-engines.ps1, which installs"
+echo "   ComfyUI + LTX-Video + Wan 2.1, VoiceStudio, Blender + MCP, Manim, vork, EffectCraft and Motion Canvas into D:\\video-studio-tools"
+
 echo "== Done: $(ls "$DEST" | wc -l | tr -d ' ') skills in $DEST"
 echo "   Start a new Claude Code session, then ask for a video (or type /video-director)."
-echo "   Telemetry: export DO_NOT_TRACK=1 HYPERFRAMES_NO_TELEMETRY=1 to keep HyperFrames quiet."
+echo "   Telemetry: export DO_NOT_TRACK=1 HYPERFRAMES_NO_TELEMETRY=1 REMOTION_DISABLE_TELEMETRY=1 IMPECCABLE_NO_TELEMETRY=1 IMPECCABLE_NO_UPDATE_CHECK=1 VORK_NO_UPDATE_NOTIFIER=1"

@@ -22,6 +22,12 @@
 يثبّت Git و Node.js و Python و ffmpeg و uv، وينسخ المستودع إلى `C:\Users\<اسمك>\video-studio`،
 ثم يثبّت كل المهارات والأدوات. بعدها: تطبيق Claude ← Code ← Local ← مجلد `video-studio`.
 
+**المحركات الثقيلة على ويندوز (كرت شاشة):** شغّل `powershell -ExecutionPolicy Bypass -File setup-engines.ps1`.
+يثبّت في `D:\video-studio-tools`: ComfyUI مع LTX-Video و Wan 2.1، و VoiceStudio (صوت عربي محلي)،
+و Blender 5.3 مع Blender MCP، و Manim، و vork، و EffectCraft، و Motion Canvas،
+و earshot كاملًا مع faster-whisper و Piper. كل شيء عند النسخة المفحوصة في
+`docs/security-review-2026-11-29.md`، وقياس الاستخدام موقوف.
+
 **على macOS أو Linux:**
 
 ```bash
@@ -42,7 +48,8 @@ bash video-studio/install.sh
 | الخيار | الطريقة |
 |---|---|
 | ElevenLabs | عبر موصل ElevenLabs في claude.ai: يولّد الصوت ثم يعطي توقيت كل كلمة. مجرَّب |
-| صوت مجاني محلي | Piper بصوت عربي، يحتاج `--with-local-voice` |
+| VoiceStudio المحلي | أفضل عربي محلي (فصحى ولهجات) بلا رصيد، على كرت الشاشة. نموذجه غير تجاري: للاستخدام الشخصي |
+| صوت مجاني محلي | Piper بصوت عربي (مثبّت مع المحركات، أو `--with-local-voice`) |
 | مزوّد آخر | برنامج أو مستودع تسميه، بعد فحص أمني |
 | تسجيلك | ترفع الملف |
 
@@ -50,10 +57,14 @@ bash video-studio/install.sh
 
 ## المحتويات
 
-- `.claude/skills/video-director/`: مهارة المخرج.
-- `install.sh`: يثبّت 43 مهارة، كل واحدة عند النسخة التي رُوجعت أمنيًا، مع earshot و Moodreel.
-- `templates/health-card/`: مشروع Remotion جاهز فيه مكتبة الحركات `src/Moves.tsx` والخط والمؤثرات.
-- `docs/toolkit.html`: جدول شامل لكل الأدوات. افتحه في المتصفح.
+- `.claude/skills/video-director/`: مهارة المخرج (وضع سريع، وبوابة لغوية قبل الصوت، وميزانية مؤثرات، وإيماءات شرح).
+- `install.sh`: يثبّت المهارات (أكثر من 50)، كل واحدة عند النسخة التي رُوجعت أمنيًا، مع earshot و Moodreel و rea-video.
+- `setup-engines.ps1`: المحركات الثقيلة على ويندوز في `D:\video-studio-tools`.
+- `templates/health-card/`: مشروع Remotion جاهز: `src/Moves.tsx` (الحركات)، و `src/Annotate.tsx` (إيماءات الشرح بـ Rough.js)،
+  والخط، ومكتبات الحركة وثلاثي الأبعاد مثبّتة النسخ.
+- `templates/motion-canvas/`: مشروع Motion Canvas جاهز.
+- `tools/`: `comfy-ltx.py` و `comfy-wan.py` (لقطات مولّدة)، و `depth-parallax.py` (صورة إلى حركة كاميرا بعمق).
+- `docs/toolkit.html`: جدول شامل لكل الأدوات. `docs/security-review-2026-11-29.md`: نتيجة الفحص الأمني.
 
 ## المهارات المثبتة
 
@@ -63,16 +74,39 @@ bash video-studio/install.sh
 | 14 مهارة Remotion | remotion-dev/skills |
 | hyperframes، hyperframes-cli، reverse-any-video | heygen-com/hyperframes |
 | 8 مهارات GSAP | greensock/gsap-skills |
-| earshot-earshot، earshot-real-sound + أداة earshot | Leonxlnx/earshot |
-| moodreel + الأداة في `~/moodreel` | gnipbao/moodreel |
+| earshot-earshot، earshot-real-sound + أداة earshot (مع الاستماع) | Leonxlnx/earshot |
+| moodreel + الأداة في `MOODREEL_HOME` (افتراضيًا `D:\video-studio-tools\apps\moodreel`) | gnipbao/moodreel |
 | anidoodle، papercraft، line-art-animation، lemo-opuscar | مستودعاتها |
 | motion-design، sakuga-vfx، video-use | مستودعاتها |
 | taste-skill، hallmark، unslop، theme-factory، web-artifacts-builder | مستودعاتها |
+| cinetic، huashu-motion، video-explainer | Leonxlnx، alchaincyf، petergyang |
+| anatomy، kubai-icons (3 أنماط)، pixelfx | wheresryan22، kubai087، patch-gg |
+| rea-video + أداته، vork، impeccable | JuneYaooo، voyager-so، pbakaus |
 
-لتحديث مهارة إلى نسخة أحدث: افحصها أولًا، ثم غيّر رقم النسخة (commit) في `install.sh`.
+لتحديث مهارة إلى نسخة أحدث: افحصها أولًا، ثم غيّر رقم النسخة (commit) في `install.sh` أو `setup-engines.ps1`.
+
+## التحديث على جهاز آخر
+
+المستودع على GitHub هو المرجع الوحيد. أي تعديل يُحفظ ويُرفع هنا، وكل جهاز يسحبه.
+
+**جهاز جديد (ويندوز):**
+1. شغّل `setup-windows.ps1`: يثبّت الأساسيات، وينسخ المستودع، ويثبّت المهارات.
+2. شغّل `setup-engines.ps1` إذا فيه كرت شاشة: المحركات الثقيلة (عشرات الجيجات).
+
+**جهاز مثبّت عليه سابقًا:** شغّل `setup-windows.ps1` مرة ثانية، فهو يسحب آخر نسخة (`git pull`) ثم يثبّت الناقص.
+بعده `setup-engines.ps1`، وهو يتخطى الموجود.
+
+**ملاحظات:**
+- **مكان الأدوات:** إذا ما فيه قرص D:، تروح الأدوات إلى `%USERPROFILE%\video-studio-tools`. ولمكان آخر:
+  `$env:VIDEO_STUDIO_TOOLS='E:\video-studio-tools'` قبل التشغيل.
+- **كرت RTX 50:** شغّل `$env:TORCH_INDEX='cu128'` قبل `setup-engines.ps1`. باقي كروت NVIDIA تعمل بالإعداد الافتراضي.
+- **ما لا يُرفع إلى GitHub:** مفاتيح الحسابات وتسجيلات الدخول (ElevenLabs، Hugging Face)، والنماذج والبيئات،
+  ومجلد الفيديوهات `videos/`. هذي تُنشأ على كل جهاز.
 
 ## ملاحظات
 
 - الاستخدام شخصي، وكل التراخيص تسمح به. Remotion مجاني للأفراد والشركات حتى 3 موظفين.
-- لم يُثبَّت عمدًا: Impeccable (يشغّل برنامجًا مغلقًا بعد كل تعديل)، و OpenMontage (ثقيل
-  ويعتمد على خدمات مدفوعة). Blender MCP يحتاج Blender على جهازك.
+- **غير تجاري:** VoiceStudio (OmniVoice)، و Depth Anything V2 Large، وأدلة Lemo-Opuscar. لفيديو جهة عمل استخدم البدائل.
+- **مرفوض بعد الفحص:** tldraw (علامة مائية إجبارية)، و @motion-canvas/ffmpeg. **محذوف:** Idol.
+  **لم يُثبّت:** HunyuanVideo (45 جيجا ذاكرة كرت)، و 3d-model-anything (يحتاج آيفون برو)، و OpenMontage.
+- **قياس الاستخدام موقوف** في كل الأدوات بمتغيرات في حساب المستخدم (القائمة في تقرير الفحص الأمني).
