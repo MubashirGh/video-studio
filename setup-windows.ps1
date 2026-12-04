@@ -21,7 +21,6 @@ foreach ($p in 'Git.Git','OpenJS.NodeJS.LTS','Python.Python.3.12','Gyan.FFmpeg',
 RefreshPath
 
 Step '2/4 The video-studio repo'
-# private repo: a GitHub sign-in window may open once
 if (Test-Path (Join-Path $Dir '.git')) { git -C $Dir pull --ff-only } else { git clone $Repo $Dir }
 if (-not (Test-Path (Join-Path $Dir 'install.sh'))) { Write-Host "Clone failed: $Dir has no install.sh" -ForegroundColor Red; return }
 
@@ -35,17 +34,31 @@ New-Item -ItemType Directory -Force "$Tools\apps" | Out-Null
 # winget may install Git per-user (AppData) instead of Program Files: find bash next to git.exe
 $gitRoot = Split-Path (Split-Path (Get-Command git).Source)
 $bash = Join-Path $gitRoot 'bin\bash.exe'
-& $bash -lc "cd '$($Dir -replace '\\','/')' && bash install.sh"
+# pass the D: settings to Git Bash explicitly (as /d/... paths), so caches, Moodreel and npm never land on C:
+function UnixPath($p) { '/' + $p.Substring(0,1).ToLower() + ($p.Substring(2) -replace '\\','/') }
+$exports = "export VIDEO_STUDIO_TOOLS='$(UnixPath $Tools)' VIDEO_STUDIO_CACHE='$(UnixPath "$Tools\cache")' MOODREEL_HOME='$(UnixPath "$Tools\apps\moodreel")' UV_CACHE_DIR='$Tools\uv-cache' PIP_CACHE_DIR='$Tools\pip-cache' npm_config_cache='$Tools\npm-cache' HF_HOME='$Tools\hf' TEMP='$Tools\tmp' TMP='$Tools\tmp' PYTHONUTF8=1"
+New-Item -ItemType Directory -Force "$Tools\tmp" | Out-Null
+& $bash -lc "$exports; cd '$(UnixPath $Dir)' && bash install.sh"
 
-Step '4/4 Settings'
-# earshot is a Python command: make sure Python's Scripts folder is on the user PATH
-$py = Get-Command py -ErrorAction SilentlyContinue
-if (-not $py) { $py = Get-Command python -ErrorAction SilentlyContinue }
-if ($py) {
-  $scripts = & $py.Source -c "import sysconfig; print(sysconfig.get_path('scripts'))"
-  $userPath = [Environment]::GetEnvironmentVariable('Path','User')
-  if ($scripts -and ($userPath -notlike "*$scripts*")) { [Environment]::SetEnvironmentVariable('Path', "$userPath;$scripts", 'User') }
+Step '4/4 Python tools on D: (earshot, rea-video) and settings'
+# Python on C: stays clean: each tool gets its own environment under the tools folder
+$env:TEMP="$Tools\tmp"; $env:TMP=$env:TEMP; $env:UV_CACHE_DIR="$Tools\uv-cache"; $env:UV_PYTHON_INSTALL_DIR="$Tools\envs\_python"
+New-Item -ItemType Directory -Force "$Tools\envs" | Out-Null
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { Write-Host 'uv is missing: close PowerShell, open it again, and run this file again.' -ForegroundColor Red; return }
+$a = "$Tools\envs\audio\Scripts"
+if (-not (Test-Path "$a\earshot.exe")) {
+  uv venv "$Tools\envs\audio" --python 3.12
+  uv pip install --python "$a\python.exe" torch --index-url https://download.pytorch.org/whl/cpu
+  uv pip install --python "$a\python.exe" "$Tools\cache\Leonxlnx_earshot[all]" faster-whisper piper-tts
 }
+$r = "$Tools\envs\rea\Scripts"
+if (-not (Test-Path "$r\rea-video.exe")) {
+  uv venv "$Tools\envs\rea" --python 3.12
+  uv pip install --python "$r\python.exe" "$Tools\cache\JuneYaooo_rea-video"
+}
+$userPath = [Environment]::GetEnvironmentVariable('Path','User')
+foreach ($s in $r, $a) { if ($userPath -notlike "*$s*") { $userPath = "$s;$userPath" } }
+[Environment]::SetEnvironmentVariable('Path', $userPath, 'User')
 # keep HyperFrames from sending usage data
 [Environment]::SetEnvironmentVariable('DO_NOT_TRACK','1','User')
 [Environment]::SetEnvironmentVariable('HYPERFRAMES_NO_TELEMETRY','1','User')
@@ -53,6 +66,9 @@ if ($py) {
 $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
 if (Test-Path $edge) { [Environment]::SetEnvironmentVariable('MOODREEL_CHROME', $edge, 'User') }
 
+# health check: works, and nothing heavy on C:
+RefreshPath
+powershell -ExecutionPolicy Bypass -File "$Dir\tools\check-studio.ps1"
 Write-Host "`nDone. Open the Claude app > Code > Local, pick the folder $Dir, and ask for a video." -ForegroundColor Green
 Write-Host "Heavy engines (GPU: ComfyUI + LTX/Wan, VoiceStudio, Blender, Manim, depth parallax), tens of GB in $Tools :" -ForegroundColor Cyan
 Write-Host "  powershell -ExecutionPolicy Bypass -File `"$Dir\setup-engines.ps1`""

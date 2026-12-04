@@ -21,6 +21,8 @@
 **على ويندوز (مرة واحدة):** افتح PowerShell، والصق محتوى ملف `setup-windows.ps1` كاملًا.
 يثبّت Git و Node.js و Python و ffmpeg و uv، وينسخ المستودع إلى `C:\Users\<اسمك>\video-studio`،
 ثم يثبّت كل المهارات والأدوات. بعدها: تطبيق Claude ← Code ← Local ← مجلد `video-studio`.
+في آخر التثبيت يشتغل فحص يتأكد أن كل شيء يعمل وأن الثقيل كله على D. وتقدر تعيده متى شئت:
+`powershell -ExecutionPolicy Bypass -File tools\check-studio.ps1`
 
 **المحركات الثقيلة على ويندوز (كرت شاشة):** شغّل `powershell -ExecutionPolicy Bypass -File setup-engines.ps1`.
 يثبّت في `D:\video-studio-tools`: ComfyUI مع LTX-Video و Wan 2.1، و VoiceStudio (صوت عربي محلي)،

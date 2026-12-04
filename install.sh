@@ -8,7 +8,10 @@ set -euo pipefail
 
 KIT="$(cd "$(dirname "$0")" && pwd)"
 DEST="$HOME/.claude/skills"
-CACHE="${VIDEO_STUDIO_CACHE:-$HOME/.cache/video-studio}"
+# Windows (Git Bash): Windows paths like D:\x from setup-windows.ps1 become /d/x; Python tools go to D: venvs (setup-windows.ps1)
+WIN=0; command -v cmd.exe >/dev/null 2>&1 && WIN=1
+upath() { if [ "$WIN" = 1 ] && command -v cygpath >/dev/null 2>&1; then cygpath -u "$1"; else printf '%s' "$1"; fi; }
+CACHE="$(upath "${VIDEO_STUDIO_CACHE:-$HOME/.cache/video-studio}")"
 LOCAL_VOICE=0
 for a in "$@"; do
   case "$a" in
@@ -119,9 +122,10 @@ fetch google-labs-code/design.md db977b3c1d1f309269f43d5d17ae828d54bd6ae3 >/dev/
 put "$KIT/.claude/skills/video-director" video-director
 
 echo "== Tools"
-if [ -n "$PY" ] && (cd "$EARSHOT_SRC" && "$PY" -m pip install -q ".[all]"); then ok "earshot ($("$PY" -m earshot --version 2>/dev/null || echo installed); also: $PY -m earshot)"; else warn "earshot: pip install failed"; fi
+if [ "$WIN" = 1 ] && [ -n "${VIDEO_STUDIO_TOOLS:-}" ]; then ok "earshot: installed by setup-windows.ps1 into envs\\audio on D"
+elif [ -n "$PY" ] && (cd "$EARSHOT_SRC" && "$PY" -m pip install -q ".[all]"); then ok "earshot ($("$PY" -m earshot --version 2>/dev/null || echo installed); also: $PY -m earshot)"; else warn "earshot: pip install failed"; fi
 
-MOODREEL_HOME="${MOODREEL_HOME:-$HOME/moodreel}"
+MOODREEL_HOME="$(upath "${MOODREEL_HOME:-$HOME/moodreel}")"
 rm -rf "$MOODREEL_HOME"; cp -R "$MOODREEL_SRC" "$MOODREEL_HOME"; rm -rf "$MOODREEL_HOME/.git"
 if command -v uv >/dev/null; then
   (cd "$MOODREEL_HOME" && uv sync --locked -q) && ok "moodreel python deps" || warn "moodreel: uv sync failed"
@@ -140,7 +144,8 @@ if [ "$LOCAL_VOICE" = 1 ]; then
     || warn "Arabic voice download failed (needs huggingface.co)"
 fi
 
-if [ -n "$PY" ] && (cd "$REA_SRC" && "$PY" -m pip install -q .); then ok "rea-video CLI"; else warn "rea-video: pip install failed"; fi
+if [ "$WIN" = 1 ] && [ -n "${VIDEO_STUDIO_TOOLS:-}" ]; then ok "rea-video: installed by setup-windows.ps1 into envs\\rea on D"
+elif [ -n "$PY" ] && (cd "$REA_SRC" && "$PY" -m pip install -q .); then ok "rea-video CLI"; else warn "rea-video: pip install failed"; fi
 
 echo "== Heavy engines (GPU, many GB): not run here. On Windows run setup-engines.ps1, which installs"
 echo "   ComfyUI + LTX-Video + Wan 2.1, VoiceStudio, Blender + MCP, Manim, vork, EffectCraft and Motion Canvas into D:\\video-studio-tools"
