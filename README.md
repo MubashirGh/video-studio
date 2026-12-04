@@ -110,3 +110,11 @@ bash video-studio/install.sh
 - **مرفوض بعد الفحص:** tldraw (علامة مائية إجبارية)، و @motion-canvas/ffmpeg. **محذوف:** Idol.
   **لم يُثبّت:** HunyuanVideo (45 جيجا ذاكرة كرت)، و 3d-model-anything (يحتاج آيفون برو)، و OpenMontage.
 - **قياس الاستخدام موقوف** في كل الأدوات بمتغيرات في حساب المستخدم (القائمة في تقرير الفحص الأمني).
+
+## الترخيص
+
+كود هذا المستودع مرخّص بـ MIT (انظر `LICENSE`). الأدوات والمهارات التي يثبّتها تبقى على تراخيص أصحابها:
+- خط Cairo: SIL Open Font License 1.1.
+- Remotion: مجاني للأفراد والشركات الصغيرة، والشركات الأكبر تحتاج رخصة شركة ([الشروط](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md)).
+- نموذج VoiceStudio المحلي: للاستخدام الشخصي غير التجاري.
+- بقية الأدوات: تراخيصها في `docs/toolkit.html` و `docs/security-review-2026-11-29.md`.
